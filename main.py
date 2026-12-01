@@ -175,11 +175,21 @@ def self_check():
         and len(set(CONTENDERS)) == len(CONTENDERS)
         and all(gate_ok(c) for c in CONTENDERS)
     )
-    ok = gate_ok(PICK) and PICK in CONTENDERS and contenders_ok
     digest = hashlib.sha256(PICK.encode("utf-8")).hexdigest()
+    # Pinned fingerprint of the chosen line: any accidental edit to
+    # the pick changes this, so a re-run that still prints PASS
+    # proves the submitted line is byte for byte the one drafted.
+    fingerprint_ok = digest == (
+        "68219fa76b178bd445d1225e9a7c625f802bf6daff470f86590bb55860d20f24"
+    )
+    ok = gate_ok(PICK) and PICK in CONTENDERS and contenders_ok and fingerprint_ok
     print("line: " + PICK)
     print("chars: %d  bytes: %d" % (len(PICK), len(PICK.encode("utf-8"))))
     print("sha256: " + digest)
+    print("fingerprint pinned: %s" % fingerprint_ok)
+    for i, contender in enumerate(CONTENDERS, 1):
+        print("contender %2d: %3d chars, gate %s"
+              % (i, len(contender), "ok" if gate_ok(contender) else "FAIL"))
     print("contenders: %d distinct, all gate-clean: %s"
           % (len(CONTENDERS), contenders_ok))
     print("gate: " + ("PASS" if ok else "FAIL"))
